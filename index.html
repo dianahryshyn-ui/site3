@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Select phone — iPhone Selector</title>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <style>
+    :root{
+      /* Main screen background changed to beige */
+      --bg1: #ffffff;
+
+      --card-bg: rgba(0,0,0,0.04);
+      --accent-start:#ff7a86;
+      --accent-end:#ff3b6b;
+      --glass: rgba(0,0,0,0.03);
+      --muted: rgba(0,0,0,0.70);
+
+      /* Shadow tuned for light background */
+      --shadow: 0 18px 50px rgba(2,6,23,0.18);
+
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg1);color:#111827;-webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale}
+
+    /* phone frame */
+    .phone-frame{
+      width:380px;
+      max-width:96vw;
+      margin:20px auto;
+      border-radius:34px;
+      overflow:hidden;
+      background:var(--bg1);
+      box-shadow:var(--shadow);
+      border:1px solid rgba(0,0,0,0.06);
+      position:relative; /* Needed for overlay screens */
+    }
+
+    /* top bar */
+    .topbar{display:flex;justify-content:flex-end;padding:10px 14px;color:rgba(0,0,0,0.55)}
+    .topbar i{margin-left:10px;opacity:0.9;font-size:14px}
+
+    /* screen */
+    .screen{padding:8px 14px 28px}
+    .title{font-size:20px;text-align:center;margin:6px 6px 2px 6px;font-weight:800;letter-spacing:0.3px;color:#0f172a}
+    .subtitle{text-align:center;color:rgba(15,23,42,0.65);margin:4px 18px 14px 18px;font-size:13px}
+
+    /* card area */
+    .card-area{display:flex;flex-direction:column;align-items:center;gap:12px}
+    .card-outer{width:86%;display:flex;flex-direction:column;align-items:center;gap:12px}
+    .card{
+      width:100%;
+      height:260px;
+      border-radius:22px;
+
+      /* Light glass style for light background */
+      background:linear-gradient(180deg, rgba(0,0,0,0.03), rgba(0,0,0,0.01));
+      backdrop-filter: blur(8px);
+
+      display:flex;align-items:center;justify-content:center;
+      padding:22px;
+      border:1px solid rgba(0,0,0,0.05);
+      box-shadow: 0 10px 30px rgba(2,6,23,0.10);
+      transition:transform .28s cubic-bezier(.2,1,.22,1),box-shadow .18s;
+    }
+    .card:hover{transform:translateY(-6px);box-shadow:0 24px 60px rgba(2,6,23,0.16)}
+
+    .product-image{
+      width:160px;height:160px;border-radius:18px;
+      background:linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.01));
+      display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px;
+      border:1px solid rgba(0,0,0,0.04);
+    }
+    /* image transitions for slide/fade */
+    .product-image img{
+      max-width:100%;
+      max-height:100%;
+      image-rendering: -webkit-optimize-contrast;
+      filter:contrast(1.02) saturate(1.06);
+      transition: transform .42s cubic-bezier(.2,1,.22,1), opacity .28s ease;
+      will-change: transform, opacity;
+      display:block;
+    }
+    .product-image img.slide-out{ transform: translateX(-18px) scale(.98); opacity: 0; }
+    .product-image img.slide-in{ transform: translateX(18px) scale(1); opacity: 1; }
+
+    /* actions */
+    .actions{display:flex;gap:22px;margin-top:6px}
+    .round-btn{
+      width:64px;height:64px;border-radius:999px;border:none;
+      display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;
+      box-shadow:0 10px 30px rgba(2,6,23,0.14);
+      transition:transform .12s, background .18s, color .18s;
+    }
+    .round-btn:active{transform:scale(.96)}
+    .reject{background:rgba(0,0,0,0.04);color:#ef4444}
+
+    /* accept button adapted: subtle pink background + pink check icon */
+    .accept{
+      background: linear-gradient(180deg, rgba(255,122,134,0.10), rgba(255,59,107,0.06));
+      color: var(--accent-end); /* icon pink */
+    }
+    .accept i{ transition: transform .18s, color .18s; color:var(--accent-end); }
+
+    /* selected box */
+    .selected-box{
+      margin:12px 18px;
+      background:rgba(0,0,0,0.02);
+      padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,0.05)
+    }
+    .selected-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;color:#0f172a}
+    .selected-list{display:flex;gap:8px;align-items:center;min-height:56px;padding:6px}
+    .selected-list .thumb{
+      width:56px;height:56px;border-radius:10px;overflow:hidden;
+      border:1px solid rgba(0,0,0,0.05);
+      display:flex;align-items:center;justify-content:center;
+      background:rgba(0,0,0,0.02);
+      cursor:pointer
+    }
+    .selected-list .thumb img{width:100%;height:100%;object-fit:cover}
+    .selected-list .empty{color:rgba(15,23,42,0.55);font-size:13px}
+
+    /* storage slider */
+    .storage-area{
+      margin:12px 18px 6px;
+      background:rgba(0,0,0,0.02);
+      padding:10px;border-radius:12px;
+      border:1px solid rgba(0,0,0,0.05)
+    }
+    .storage-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .storage-label{font-weight:700;color:#0f172a}
+    .storage-slider{flex:1;margin:0 12px}
+    .storage-value{color:rgba(15,23,42,0.75);font-weight:700}
+    .sizes{display:flex;justify-content:space-between;margin-top:8px;padding:0 4px}
+    .size-pill{
+      font-size:13px;padding:6px 8px;border-radius:10px;
+      background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.04);
+      color:rgba(15,23,42,0.75)
+    }
+    input[type="range"]{
+      -webkit-appearance:none;width:100%;height:6px;border-radius:6px;
+      background:linear-gradient(90deg,var(--accent-start),var(--accent-end));
+      outline:none;
+    }
+    input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 6px 14px rgba(0,0,0,0.18)}
+    input[type="range"]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff}
+
+    /* get button */
+    .get-area{display:flex;justify-content:center;margin-top:12px}
+    .get-btn{
+      padding:12px 32px;border-radius:30px;border:none;
+      background:linear-gradient(180deg,var(--accent-start),var(--accent-end));
+      color:#fff;font-weight:800;
+      box-shadow:0 16px 40px rgba(255,59,107,0.18);
+      cursor:pointer;display:flex;align-items:center;gap:10px
+    }
+    .get-btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.05)}
+
+    /* big check — adapted to show pink icon (truck) with subtle white/pink circle + pop animation */
+    .big-check {
+      position:fixed;left:50%;top:34%;
+      transform:translate(-50%,-50%) scale(0);
+      background:#fff;
+      width:120px;height:120px;border-radius:60px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:44px;color:var(--accent-end);z-index:1300;
+      border:6px solid rgba(255,59,107,0.12);
+      box-shadow:0 24px 50px rgba(255,59,107,0.08), 0 20px 50px rgba(2,6,23,0.10);
+      transition:transform .35s cubic-bezier(.2,1,.22,1),opacity .2s;
+      opacity:0;
+    }
+    .big-check.show{
+      transform:translate(-50%,-50%) scale(1);
+      opacity:1;
+      animation: pop .46s cubic-bezier(.2,1,.22,1);
+    }
+    .big-check i{ color:var(--accent-end); display:block; transition: transform .28s ease; }
+
+    @keyframes pop {
+      0% { transform: translate(-50%,-50%) scale(.6) rotate(-8deg); opacity:0; }
+      60% { transform: translate(-50%,-50%) scale(1.06) rotate(4deg); opacity:1; }
+      100% { transform: translate(-50%,-50%) scale(1) rotate(0deg); opacity:1; }
+    }
+
+    /* small toast */
+    .toast{
+      position:fixed;left:50%;transform:translateX(-50%);
+      bottom:26px;
+      background:rgba(15,23,42,0.92);
+      padding:10px 14px;border-radius:10px;
+      border:1px solid rgba(255,255,255,0.08);
+      color:#e5e7eb;
+      box-shadow:0 6px 18px rgba(2,6,23,0.25);
+      opacity:0;transition:opacity .2s, transform .2s;pointer-events:none;
+      z-index:1400;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+
+    /* -----------------------------
+       Removed country picker overlay
+       ----------------------------- */
+
+    /* Nice transition for main content appearing */
+    .main-content{
+      opacity:0;
+      transform: translateY(10px);
+      transition: opacity .55s ease, transform .55s cubic-bezier(.2,1,.22,1);
+    }
+    .main-content.show{
+      opacity:1;
+      transform: translateY(0);
+    }
+
+    @media (max-width:420px){
+      .phone-frame{width:92vw;border-radius:28px}
+      .product-image{width:150px;height:150px}
+      .round-btn{width:56px;height:56px}
+      .country-grid{gap:10px}
+      .flag{width:78px;height:52px}
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" role="application" aria-label="Phone selector">
+
+    <!-- Main content (visible by default) -->
+    <div id="main-content" class="main-content show">
+      <header class="topbar" aria-hidden="true">
+        <!-- intentionally left blank for a clean look (no time) -->
+      </header>
+
+      <main class="screen">
+        <h1 class="title">Select phone</h1>
+        <p class="subtitle" id="subtitle"></p>
+
+        <section class="card-area" aria-live="polite">
+          <div class="card-outer">
+            <div id="card" class="card" aria-hidden="false">
+              <div class="product-image" id="product-image">
+                <img id="product-img" src="https://i.pinimg.com/1200x/f6/95/fc/f695fc24ef63b0457d861ec6ae2955c1.jpg" alt="iPhone image" />
+              </div>
+            </div>
+
+            <div class="actions">
+              <button id="reject-btn" class="round-btn reject" aria-label="Reject product">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              <button id="accept-btn" class="round-btn accept" aria-label="Select product">
+                <i class="fa-solid fa-check"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="selected-box" aria-live="polite">
+          <div class="selected-header">
+            <strong>Selected Products</strong>
+            <span id="selected-count">(0/4)</span>
+          </div>
+          <div id="selected-list" class="selected-list">
+            <div class="empty">Select products for analysis</div>
+          </div>
+        </section>
+
+        <section class="storage-area" aria-label="Storage selection">
+          <div class="storage-row">
+            <div class="storage-label">Storage</div>
+            <div class="storage-slider">
+              <input id="storage" type="range" min="0" max="2" step="1" value="0" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" />
+            </div>
+            <div id="storage-value" class="storage-value">128 GB</div>
+          </div>
+          <div class="sizes">
+            <div class="size-pill">128</div>
+            <div class="size-pill">256</div>
+            <div class="size-pill">512</div>
+          </div>
+        </section>
+
+        <div class="get-area">
+          <button id="get-insights" class="get-btn" disabled aria-disabled="true">
+            <i class="fa-solid fa-bolt"></i><span>Get Insights</span>
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="big-check" class="big-check" aria-hidden="true"><i class="fa-solid fa-truck-fast" style="font-size:46px"></i></div>
+
+  <!-- confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+  <script>
+    // Products (first three images replaced per request)
+    const products = [
+      { id: 'p1', name: 'iPhone 17 Pro', img: 'https://i.pinimg.com/736x/bf/b6/88/bfb6884a8435fdde013c4e2686ff6443.jpg' },
+      { id: 'p2', name: 'iPhone 17', img: 'https://i.pinimg.com/736x/5a/d4/83/5ad483298ac93f81b4795a36a97a5267.jpg' },
+      { id: 'p3', name: 'iPhone Air', img: 'https://i.pinimg.com/736x/ef/ef/18/efef18c2ec02aa186c203c7bc0c35216.jpg' },
+      { id: 'p4', name: 'iPhone 17 Pro Max', img: 'https://prod-api.mediaexpert.pl/api/images/gallery/thumbnails/images/81/8128369/iPhone_17_Pro_Max_Silver_PDP_Image_Position_1__pl-PL.jpg' }
+    ];
+
+    // DOM
+    const productImg = document.getElementById('product-img');
+    const acceptBtn = document.getElementById('accept-btn');
+    const rejectBtn = document.getElementById('reject-btn');
+    const selectedList = document.getElementById('selected-list');
+    const selectedCount = document.getElementById('selected-count');
+    const getBtn = document.getElementById('get-insights');
+    const storageInput = document.getElementById('storage');
+    const storageValue = document.getElementById('storage-value');
+    const toast = document.getElementById('toast');
+    const bigCheck = document.getElementById('big-check');
+
+    // Elements related to main content
+    const mainContent = document.getElementById('main-content');
+    const subtitleEl = document.getElementById('subtitle');
+
+    let index = 0;
+    let selected = [];
+    let storageOptions = ['128 GB','256 GB','512 GB'];
+
+    // Preload product images for smoother transitions / better quality
+    products.forEach(p => { const im = new Image(); im.src = p.img; });
+
+    // Render current product with slide + fade animation
+    function renderProduct(animate = true) {
+      const p = products[index];
+      const imgEl = productImg;
+
+      if (animate) {
+        // start slide-out
+        imgEl.classList.remove('slide-in');
+        imgEl.classList.add('slide-out');
+
+        setTimeout(() => {
+          // swap image
+          imgEl.src = p.img;
+          imgEl.alt = p.name;
+
+          // show slide-in
+          imgEl.classList.remove('slide-out');
+          imgEl.classList.add('slide-in');
+
+          // cleanup class after animation
+          setTimeout(() => {
+            imgEl.classList.remove('slide-in');
+          }, 460);
+        }, 180);
+      } else {
+        imgEl.src = p.img;
+        imgEl.alt = p.name;
+      }
+    }
+    renderProduct(false);
+
+    // Selected UI
+    function updateSelectedUI() {
+      selectedList.innerHTML = '';
+      if (selected.length === 0) {
+        const el = document.createElement('div');
+        el.className = 'empty';
+        el.textContent = 'Select products for analysis';
+        selectedList.appendChild(el);
+      } else {
+        selected.forEach(item => {
+          const t = document.createElement('div');
+          t.className = 'thumb';
+          t.title = item.name + ' — ' + item.storage;
+          t.innerHTML = `<img src="${item.img}" alt="${item.name}">`;
+
+          // Click to remove
+          t.addEventListener('click', () => {
+            selected = selected.filter(s => s.id !== item.id);
+            updateSelectedUI();
+          });
+
+          selectedList.appendChild(t);
+        });
+      }
+
+      selectedCount.textContent = `(${selected.length}/${products.length})`;
+      getBtn.disabled = selected.length === 0;
+      getBtn.setAttribute('aria-disabled', selected.length === 0 ? 'true' : 'false');
+    }
+
+    // Toast helper
+    let toastTimer = null;
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    // Advance to next product (wrap-around)
+    function advance(steps = 1) {
+      index = (index + steps) % products.length;
+      renderProduct(true);
+    }
+
+    // Accept / Reject logic (auto-advance after action)
+    acceptBtn.addEventListener('click', () => {
+      const p = products[index];
+      const exists = selected.find(s => s.id === p.id);
+
+      if (!exists) {
+        selected.push({ ...p, storage: storageOptions[parseInt(storageInput.value,10)] });
+      } else {
+        // If already selected, toggle off
+        selected = selected.filter(s => s.id !== p.id);
+      }
+
+      updateSelectedUI();
+
+      // small icon pulse on accept (pink)
+      const icon = acceptBtn.querySelector('i');
+      if (icon) {
+        icon.animate(
+          [{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],
+          {duration:220, easing:'ease-out'}
+        );
+      }
+
+      // Advance after tiny delay to let user see
+      setTimeout(() => advance(1), 260);
+    });
+
+    rejectBtn.addEventListener('click', () => {
+      const p = products[index];
+
+      // Ensure it's not in selected, and advance
+      selected = selected.filter(s => s.id !== p.id);
+
+      updateSelectedUI();
+
+      rejectBtn.animate(
+        [{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}],
+        {duration:220}
+      );
+
+      setTimeout(() => advance(1), 240);
+    });
+
+    // Storage slider mapping
+    function updateStorageDisplay() {
+      const val = parseInt(storageInput.value,10);
+      storageValue.textContent = storageOptions[val];
+      storageInput.setAttribute('aria-valuenow', val);
+    }
+    storageInput.addEventListener('input', updateStorageDisplay);
+    updateStorageDisplay();
+
+    // Get Insights -> confetti + big check (truck icon colored pink)
+    getBtn.addEventListener('click', () => {
+      if (selected.length === 0) return;
+
+      // Big check (pop)
+      bigCheck.classList.add('show');
+      bigCheck.setAttribute('aria-hidden','false');
+
+      // Confetti bursts
+      confetti({ particleCount: 100, spread: 120, origin: { y: 0.35 }, scalar: 1.1 });
+      confetti({ particleCount: 64, spread: 60, origin: { x: 0.2, y: 0.2 } });
+      confetti({ particleCount: 64, spread: 60, origin: { x: 0.8, y: 0.2 } });
+
+      // Hide big check after a moment
+      setTimeout(() => {
+        bigCheck.classList.remove('show');
+        bigCheck.setAttribute('aria-hidden','true');
+      }, 1800);
+
+      // Summary toast
+      showToast('Insights prepared • ' + selected.length + ' phones');
+    });
+
+    // Keyboard support for desktop: left/right to skip/select
+    document.addEventListener('keydown', (e) => {
+      // If main content not shown, ignore — but main content is visible by default now
+      if (!mainContent.classList.contains('show')) return;
+
+      if (e.key === 'ArrowLeft') rejectBtn.click();
+      if (e.key === 'ArrowRight') acceptBtn.click();
+      if (e.key === 'Enter') {
+        if (!getBtn.disabled) getBtn.click();
+      }
+    });
+
+    // Improve visual crispness on high-DPI screens by using decode on image load
+    productImg.addEventListener('load', () => {
+      productImg.style.filter = 'contrast(1.02) saturate(1.06)';
+    });
+
+    // Initial UI state
+    updateSelectedUI();
+
+    // Subtitle: empty or any desired text
+    subtitleEl.textContent = '';
+  </script>
+</body>
+</html>
