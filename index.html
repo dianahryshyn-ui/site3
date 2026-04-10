@@ -125,7 +125,7 @@
     .selected-list .thumb img{width:100%;height:100%;object-fit:cover}
     .selected-list .empty{color:rgba(15,23,42,0.55);font-size:13px}
 
-    /* storage slider */
+    /* storage and months slider */
     .storage-area{
       margin:12px 18px 6px;
       background:rgba(0,0,0,0.02);
@@ -282,6 +282,21 @@
           </div>
         </section>
 
+        <section class="storage-area" aria-label="Months selection">
+          <div class="storage-row">
+            <div class="storage-label">Months</div>
+            <div class="storage-slider">
+              <input id="months" type="range" min="0" max="2" step="1" value="0" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" />
+            </div>
+            <div id="months-value" class="storage-value">4</div>
+          </div>
+          <div class="sizes">
+            <div class="size-pill">4</div>
+            <div class="size-pill">6</div>
+            <div class="size-pill">12</div>
+          </div>
+        </section>
+
         <div class="get-area">
           <button id="get-insights" class="get-btn" disabled aria-disabled="true">
             <i class="fa-solid fa-bolt"></i><span>Get Insights</span>
@@ -316,6 +331,8 @@
     const getBtn = document.getElementById('get-insights');
     const storageInput = document.getElementById('storage');
     const storageValue = document.getElementById('storage-value');
+    const monthsInput = document.getElementById('months');
+    const monthsValue = document.getElementById('months-value');
     const toast = document.getElementById('toast');
     const bigCheck = document.getElementById('big-check');
 
@@ -326,6 +343,7 @@
     let index = 0;
     let selected = [];
     let storageOptions = ['128 GB','256 GB','512 GB'];
+    let monthsOptions = ['4', '6', '12'];
 
     // Preload product images for smoother transitions / better quality
     products.forEach(p => { const im = new Image(); im.src = p.img; });
@@ -373,7 +391,7 @@
         selected.forEach(item => {
           const t = document.createElement('div');
           t.className = 'thumb';
-          t.title = item.name + ' — ' + item.storage;
+          t.title = item.name + ' — ' + item.storage + ' — ' + item.months + ' months';
           t.innerHTML = `<img src="${item.img}" alt="${item.name}">`;
 
           // Click to remove
@@ -412,7 +430,11 @@
       const exists = selected.find(s => s.id === p.id);
 
       if (!exists) {
-        selected.push({ ...p, storage: storageOptions[parseInt(storageInput.value,10)] });
+        selected.push({ 
+          ...p, 
+          storage: storageOptions[parseInt(storageInput.value,10)],
+          months: monthsOptions[parseInt(monthsInput.value,10)]
+        });
       } else {
         // If already selected, toggle off
         selected = selected.filter(s => s.id !== p.id);
@@ -457,6 +479,15 @@
     }
     storageInput.addEventListener('input', updateStorageDisplay);
     updateStorageDisplay();
+
+    // Months slider mapping
+    function updateMonthsDisplay() {
+      const val = parseInt(monthsInput.value,10);
+      monthsValue.textContent = monthsOptions[val];
+      monthsInput.setAttribute('aria-valuenow', val);
+    }
+    monthsInput.addEventListener('input', updateMonthsDisplay);
+    updateMonthsDisplay();
 
     // Get Insights -> confetti + big check (truck icon colored pink)
     getBtn.addEventListener('click', () => {
